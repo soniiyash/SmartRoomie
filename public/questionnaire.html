@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Your Profile - SmartRoomie</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/utils.js"></script>
+</head>
+<body class="light-sidebar">
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div style="display: flex; justify-content: center; align-items: center; width: 100%; position: relative;">
+            <div class="navbar-brand" style="position: absolute; left: 0;" onclick="window.location.href='/dashboard.html'">SmartRoomie</div>
+            <div style="display: flex; gap: 2rem; align-items: center;">
+                <a href="/dashboard.html" class="nav-link">Dashboard</a>
+                <a href="/apartments.html" class="nav-link">Apartments</a>
+                <a href="/matches.html" class="nav-link">Matches</a>
+                <a href="/groups.html" class="nav-link">Chat</a>
+                <a href="/saved.html" class="nav-link">Saved</a>
+            </div>
+            <div style="position: absolute; right: 0;">
+                <span id="user-name" style="margin-right: 1rem; font-weight: 500; color: var(--text-primary);"></span>
+                <button class="btn btn-outline" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="card" style="max-width: 800px; margin: 2rem auto;">
+            <div class="card-header">
+                <h1>Complete Your Roommate Profile</h1>
+                <p style="color: #666; margin-top: 0.5rem;">Help us find your perfect match!</p>
+            </div>
+
+            <!-- Alert Messages -->
+            <div id="alert-container"></div>
+
+            <form id="profileForm">
+                <!-- Basic Information -->
+                <h3 style="margin-top: 1.5rem; color: #4a90e2;">Basic Information</h3>
+                
+                <div class="form-group">
+                    <label class="form-label">Age</label>
+                    <input type="number" class="form-control" id="age" min="18" max="100" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Gender</label>
+                    <select class="form-control" id="gender" required>
+                        <option value="">Select...</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="non-binary">Non-binary</option>
+                        <option value="prefer-not-to-say">Prefer not to say</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Occupation</label>
+                    <input type="text" class="form-control" id="occupation" placeholder="e.g., Student, Software Engineer" required>
+                </div>
+
+                <!-- Living Preferences -->
+                <h3 style="margin-top: 2rem; color: #4a90e2;">Living Preferences</h3>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        Cleanliness Level 
+                        <span class="range-value" id="cleanliness-value">3</span>/5
+                    </label>
+                    <div class="block-selector" id="cleanliness-selector">
+                        <button type="button" class="block-btn" data-value="1" onclick="selectBlock('cleanliness', 1)">1</button>
+                        <button type="button" class="block-btn" data-value="2" onclick="selectBlock('cleanliness', 2)">2</button>
+                        <button type="button" class="block-btn active" data-value="3" onclick="selectBlock('cleanliness', 3)">3</button>
+                        <button type="button" class="block-btn" data-value="4" onclick="selectBlock('cleanliness', 4)">4</button>
+                        <button type="button" class="block-btn" data-value="5" onclick="selectBlock('cleanliness', 5)">5</button>
+                    </div>
+                    <input type="hidden" id="cleanliness_level" value="3" required>
+                    <small style="color: #666;">1 = Very relaxed, 5 = Very neat</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        Noise Tolerance 
+                        <span class="range-value" id="noise-value">3</span>/5
+                    </label>
+                    <div class="block-selector" id="noise-selector">
+                        <button type="button" class="block-btn" data-value="1" onclick="selectBlock('noise', 1)">1</button>
+                        <button type="button" class="block-btn" data-value="2" onclick="selectBlock('noise', 2)">2</button>
+                        <button type="button" class="block-btn active" data-value="3" onclick="selectBlock('noise', 3)">3</button>
+                        <button type="button" class="block-btn" data-value="4" onclick="selectBlock('noise', 4)">4</button>
+                        <button type="button" class="block-btn" data-value="5" onclick="selectBlock('noise', 5)">5</button>
+                    </div>
+                    <input type="hidden" id="noise_tolerance" value="3" required>
+                    <small style="color: #666;">1 = Very quiet, 5 = Doesn't mind noise</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        Guest Frequency 
+                        <span class="range-value" id="guest-value">3</span>/5
+                    </label>
+                    <div class="block-selector" id="guest-selector">
+                        <button type="button" class="block-btn" data-value="1" onclick="selectBlock('guest', 1)">1</button>
+                        <button type="button" class="block-btn" data-value="2" onclick="selectBlock('guest', 2)">2</button>
+                        <button type="button" class="block-btn active" data-value="3" onclick="selectBlock('guest', 3)">3</button>
+                        <button type="button" class="block-btn" data-value="4" onclick="selectBlock('guest', 4)">4</button>
+                        <button type="button" class="block-btn" data-value="5" onclick="selectBlock('guest', 5)">5</button>
+                    </div>
+                    <input type="hidden" id="guest_frequency" value="3" required>
+                    <small style="color: #666;">1 = Rarely have guests, 5 = Often have guests</small>
+                </div>
+
+                <!-- Schedule Preferences -->
+                <h3 style="margin-top: 2rem; color: #4a90e2;">Schedule Preferences</h3>
+
+                <div class="form-group">
+                    <label class="form-label">Sleep Schedule</label>
+                    <select class="form-control" id="sleep_schedule" required>
+                        <option value="">Select...</option>
+                        <option value="early_bird">Early Bird (sleep before 11pm)</option>
+                        <option value="night_owl">Night Owl (sleep after 1am)</option>
+                        <option value="flexible">Flexible</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Work Schedule</label>
+                    <select class="form-control" id="work_schedule" required>
+                        <option value="">Select...</option>
+                        <option value="standard">Standard (9-5)</option>
+                        <option value="flexible">Flexible Hours</option>
+                        <option value="night_shift">Night Shift</option>
+                        <option value="student">Student Schedule</option>
+                    </select>
+                </div>
+
+                <!-- Lifestyle Preferences -->
+                <h3 style="margin-top: 2rem; color: #4a90e2;">Lifestyle Preferences</h3>
+
+                <div class="form-group">
+                    <label class="form-label">Smoking</label>
+                    <select class="form-control" id="smoking" required>
+                        <option value="">Select...</option>
+                        <option value="no">No</option>
+                        <option value="yes">Yes</option>
+                        <option value="occasionally">Occasionally</option>
+                        <option value="outside_only">Outside Only</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Pets</label>
+                    <select class="form-control" id="pets" required>
+                        <option value="">Select...</option>
+                        <option value="no">No pets</option>
+                        <option value="yes">Have pets</option>
+                        <option value="maybe">Open to pets</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Drinking</label>
+                    <select class="form-control" id="drinking" required>
+                        <option value="">Select...</option>
+                        <option value="no">No</option>
+                        <option value="yes">Yes</option>
+                        <option value="socially">Socially</option>
+                    </select>
+                </div>
+
+                <!-- Social Preferences -->
+                <h3 style="margin-top: 2rem; color: #4a90e2;">Social Preferences</h3>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        Social Level 
+                        <span class="range-value" id="social-value">3</span>/5
+                    </label>
+                    <div class="block-selector" id="social-selector">
+                        <button type="button" class="block-btn" data-value="1" onclick="selectBlock('social', 1)">1</button>
+                        <button type="button" class="block-btn" data-value="2" onclick="selectBlock('social', 2)">2</button>
+                        <button type="button" class="block-btn active" data-value="3" onclick="selectBlock('social', 3)">3</button>
+                        <button type="button" class="block-btn" data-value="4" onclick="selectBlock('social', 4)">4</button>
+                        <button type="button" class="block-btn" data-value="5" onclick="selectBlock('social', 5)">5</button>
+                    </div>
+                    <input type="hidden" id="social_level" value="3" required>
+                    <small style="color: #666;">1 = Prefer privacy, 5 = Very social</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <input type="checkbox" id="shared_activities" style="margin-right: 0.5rem;">
+                        Interested in shared activities with roommate
+                    </label>
+                </div>
+
+                <!-- Budget and Location -->
+                <h3 style="margin-top: 2rem; color: #4a90e2;">Budget and Location</h3>
+
+                <div class="form-group">
+                    <label class="form-label">Budget Range (Monthly Rent)</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <input type="number" class="form-control" id="budget_min" placeholder="Min ($)" min="0" required>
+                        </div>
+                        <div>
+                            <input type="number" class="form-control" id="budget_max" placeholder="Max ($)" min="0" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Preferred Location</label>
+                    <input type="text" class="form-control" id="preferred_location" placeholder="e.g., Downtown Toronto" required>
+                </div>
+
+                <!-- Personal Bio -->
+                <h3 style="margin-top: 2rem; color: #4a90e2;">About You</h3>
+
+                <div class="form-group">
+                    <label class="form-label">Personal Bio</label>
+                    <textarea 
+                        class="form-control" 
+                        id="bio" 
+                        rows="4" 
+                        placeholder="Tell us about yourself, your hobbies, interests, and what you're looking for in a roommate..."
+                        required
+                    ></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 2rem;">
+                    Save Profile & Find Matches
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/questionnaire.js"></script>
+    <script>
+        // Block selector function
+        function selectBlock(type, value) {
+            // Update the hidden input
+            const input = document.getElementById(type + (type === 'cleanliness' ? '_level' : type === 'noise' ? '_tolerance' : type === 'guest' ? '_frequency' : '_level'));
+            if (input) {
+                input.value = value;
+            }
+            
+            // Update the displayed value
+            const valueSpan = document.getElementById(type + '-value');
+            if (valueSpan) {
+                valueSpan.textContent = value;
+            }
+            
+            // Update button states
+            const selector = document.getElementById(type + '-selector');
+            if (selector) {
+                const buttons = selector.querySelectorAll('.block-btn');
+                buttons.forEach((btn, index) => {
+                    if (index + 1 === value) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+            }
+        }
+        
+        // Check auth
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/user');
+                if (!response.ok) {
+                    window.location.href = '/';
+                    return false;
+                }
+                return true;
+            } catch (error) {
+                window.location.href = '/';
+                return false;
+            }
+        }
+        checkAuth();
+    </script>
+</body>
+</html>

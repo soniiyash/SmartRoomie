@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SmartRoomie</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Navigation Bar -->
+            <nav class="navbar">
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <div class="navbar-brand" onclick="window.location.href='/dashboard.html'">SmartRoomie</div>
+                    <div style="display: flex; gap: 1.5rem; align-items: center;">
+                        <a href="/dashboard.html" class="nav-link">Home</a>
+                        <a href="/apartments.html" class="nav-link">Apartments</a>
+                        <a href="/matches.html" class="nav-link">Matches</a>
+                        <a href="/groups.html" class="nav-link">Chat</a>
+                        <a href="/saved.html" class="nav-link">Saved</a>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <button class="theme-toggle" title="Toggle Dark Mode" onclick="toggleDarkMode()">Dark</button>
+                        <div style="position: relative;">
+                            <div class="sidebar-avatar" id="user-avatar" title="Profile" onclick="toggleUserMenu()" style="cursor: pointer;">N</div>
+                            <div class="dropdown-menu" id="user-menu">
+                                <div class="dropdown-item" style="pointer-events: none;">
+                                    <div class="sidebar-avatar" id="menu-avatar" style="width: 32px; height: 32px; font-size: 12px; margin: 0;">N</div>
+                                    <span id="navbar-user-name" style="font-weight: 500; color: var(--text-primary);"></span>
+                                </div>
+                                <div class="dropdown-divider"></div>
+                                <button class="dropdown-item" onclick="toggleDarkMode()">
+                                    <span>Toggle Dark Mode</span>
+                                </button>
+                                <div class="dropdown-divider"></div>
+                                <button class="dropdown-item" onclick="logout()" style="color: var(--accent-red);">
+                                    <span>Logout</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Welcome Header -->
+            <div style="margin-bottom: 2rem;">
+                <h1 id="welcome-text">Welcome back, <span id="user-name">User</span></h1>
+                <p class="subtitle">Your housing search at a glance</p>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <div class="summary-icon blue">Apartments</div>
+                    <div class="summary-content">
+                        <h3 id="available-count">6</h3>
+                        <p>Available</p>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon purple">Matches</div>
+                    <div class="summary-content">
+                        <h3 id="matches-count">2</h3>
+                        <p>New Matches</p>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon red">Saved</div>
+                    <div class="summary-content">
+                        <h3 id="saved-count">2</h3>
+                        <p>Saved</p>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon green">Chat</div>
+                    <div class="summary-content">
+                        <h3 id="groups-count">1</h3>
+                        <p>Groups</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div style="margin-bottom: 2rem;">
+                <h2 class="section-title">Quick Actions</h2>
+                <div class="quick-actions">
+                    <button class="btn btn-outline" onclick="window.location.href='/apartments.html'">
+                        Browse Apartments
+                    </button>
+                    <button class="btn btn-outline" onclick="window.location.href='/matches.html'">
+                        Find Roommates
+                    </button>
+                    <button class="btn btn-outline" onclick="window.location.href='/groups.html'">
+                        My Groups
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Content Grid -->
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+                <!-- Left Column -->
+                <div>
+                    <!-- New Matches -->
+                    <div class="card" style="margin-bottom: 1.5rem;">
+                        <div class="section-header">
+                            <h2 class="section-title">New Matches <span class="badge badge-purple" id="new-matches-badge">2</span></h2>
+                            <a href="/matches.html" class="section-link">View All ></a>
+                        </div>
+                        <div id="new-matches-list">
+                            <!-- Will be populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- New Listings -->
+                    <div class="card">
+                        <div class="section-header">
+                            <h2 class="section-title">New Listings</h2>
+                            <a href="/apartments.html" class="section-link">View All ></a>
+                        </div>
+                        <div id="new-listings-list">
+                            <!-- Will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div>
+                    <!-- Your Groups -->
+                    <div class="card" style="margin-bottom: 1.5rem;">
+                        <div class="section-header">
+                            <h2 class="section-title">Your Groups</h2>
+                            <a href="/groups.html" class="section-link">Manage ></a>
+                        </div>
+                        <div id="groups-list">
+                            <!-- Will be populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Your Profile -->
+                    <div class="card">
+                        <h2 class="section-title">Your Profile</h2>
+                        <div>
+                            <div class="flex-between mb-2">
+                                <span style="font-size: 14px; color: var(--text-secondary);">Completion</span>
+                                <span id="profile-completion" style="font-size: 14px; font-weight: 600; color: var(--accent-orange);">75%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="profile-progress" style="width: 75%;"></div>
+                            </div>
+                            <p style="font-size: 14px; color: var(--text-secondary); margin-top: 1rem; margin-bottom: 1rem;">
+                                Complete your profile to improve matching accuracy.
+                            </p>
+                            <button class="btn btn-outline btn-block" onclick="window.location.href='/questionnaire.html'">
+                                Edit Profile
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script>
+        // Authentication check
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/user');
+                if (!response.ok) {
+                    window.location.href = '/';
+                    return false;
+                }
+                return true;
+            } catch (error) {
+                window.location.href = '/';
+                return false;
+            }
+        }
+        
+        // Toggle user menu dropdown
+        function toggleUserMenu() {
+            const menu = document.getElementById('user-menu');
+            if (menu) {
+                menu.classList.toggle('show');
+            }
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('user-menu');
+            const avatar = document.getElementById('user-avatar');
+            if (menu && avatar && !avatar.contains(event.target) && !menu.contains(event.target)) {
+                menu.classList.remove('show');
+            }
+        });
+
+        // Logout function
+        async function logout() {
+            try {
+                const response = await fetch('/api/logout', { method: 'POST' });
+                if (response.ok) {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+        
+        // Load user data
+        async function loadDashboard() {
+            const isAuth = await checkAuth();
+            if (!isAuth) return;
+            try {
+                const response = await fetch('/api/user');
+                if (response.ok) {
+                    const data = await response.json();
+                    const userName = data.user.name || 'User';
+                    document.getElementById('user-name').textContent = userName;
+                    
+                    // Update avatar with first letter of user's name
+                    const firstLetter = userName.charAt(0).toUpperCase();
+                    const userAvatar = document.getElementById('user-avatar');
+                    const menuAvatar = document.getElementById('menu-avatar');
+                    if (userAvatar) userAvatar.textContent = firstLetter;
+                    if (menuAvatar) menuAvatar.textContent = firstLetter;
+                    
+                    // Update navbar user name
+                    const navbarUserName = document.getElementById('navbar-user-name');
+                    if (navbarUserName) navbarUserName.textContent = userName;
+                }
+            } catch (error) {
+                console.error('Error loading user:', error);
+            }
+
+            // Load matches count
+            try {
+                const matchesResponse = await fetch('/api/matches');
+                if (matchesResponse.ok) {
+                    const matchesData = await matchesResponse.json();
+                    const matches = matchesData.matches || [];
+                    document.getElementById('matches-count').textContent = matches.length;
+                    document.getElementById('new-matches-badge').textContent = matches.length;
+                    
+                    // Show top 2 matches
+                    const topMatches = matches.slice(0, 2);
+                    const matchesList = document.getElementById('new-matches-list');
+                    if (topMatches.length > 0) {
+                        matchesList.innerHTML = topMatches.map(match => {
+                            const initials = match.name.split(' ').map(n => n[0]).join('').toUpperCase();
+                            return `
+                                <div style="display: flex; align-items: center; gap: 1rem; padding: 1rem; border-bottom: 1px solid var(--border-color); cursor: pointer;" onclick="window.location.href='/matches.html'">
+                                    <div class="match-avatar">${initials}</div>
+                                    <div style="flex: 1;">
+                                        <div style="font-weight: 600; margin-bottom: 0.25rem;">${match.name}</div>
+                                        <div style="font-size: 14px; color: var(--text-secondary);">
+                                            ${Math.round(match.compatibility_score)}% compatible
+                                        </div>
+                                    </div>
+                                    <span class="badge badge-purple">${Math.round(match.compatibility_score / 20)} criteria matched</span>
+                                </div>
+                            `;
+                        }).join('');
+                    } else {
+                        matchesList.innerHTML = '<div style="padding: 1rem; color: var(--text-secondary); text-align: center;">No matches yet. Complete your profile!</div>';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading matches:', error);
+            }
+            
+            // Load saved apartments count
+            try {
+                const savedAptResponse = await fetch('/api/saved/apartments');
+                if (savedAptResponse.ok) {
+                    const savedData = await savedAptResponse.json();
+                    document.getElementById('saved-count').textContent = (savedData.apartments || []).length;
+                }
+            } catch (error) {
+                console.error('Error loading saved count:', error);
+            }
+            
+            // Load groups count
+            try {
+                const groupsResponse = await fetch('/api/groups');
+                if (groupsResponse.ok) {
+                    const groupsData = await groupsResponse.json();
+                    document.getElementById('groups-count').textContent = (groupsData.groups || []).length;
+                    
+                    // Show groups list
+                    const groups = groupsData.groups || [];
+                    const groupsList = document.getElementById('groups-list');
+                    if (groups.length > 0) {
+                        groupsList.innerHTML = groups.map(group => `
+                            <div style="padding: 1rem; border-bottom: 1px solid var(--border-color); cursor: pointer;" onclick="window.location.href='/groups.html'">
+                                <div style="font-weight: 600; margin-bottom: 0.25rem;">${group.name}</div>
+                                <div style="font-size: 14px; color: var(--text-secondary);">
+                                    ${group.member_count || 0} members
+                                </div>
+                                <span class="badge" style="margin-top: 0.5rem; display: inline-block;">searching</span>
+                            </div>
+                        `).join('');
+                    } else {
+                        groupsList.innerHTML = '<div style="padding: 1rem; color: var(--text-secondary); text-align: center;">No groups yet</div>';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading groups:', error);
+            }
+            
+            // Load apartments count
+            try {
+                const aptResponse = await fetch('/api/apartments');
+                if (aptResponse.ok) {
+                    const aptData = await aptResponse.json();
+                    document.getElementById('available-count').textContent = (aptData.listings || []).length;
+                    
+                    // Show top 2 listings
+                    const listings = aptData.listings || [];
+                    const topListings = listings.slice(0, 2);
+                    const listingsList = document.getElementById('new-listings-list');
+                    if (topListings.length > 0) {
+                        listingsList.innerHTML = topListings.map(listing => `
+                            <div style="display: flex; gap: 1rem; padding: 1rem; border-bottom: 1px solid var(--border-color); cursor: pointer;" onclick="window.location.href='/apartments.html'">
+                                <img src="${listing.image_url || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=100&h=100&fit=crop'}" 
+                                     style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px; display: block; background: #E5E7EB;"
+                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=100&h=100&fit=crop'"
+                                     loading="lazy">
+                                <div style="flex: 1;">
+                                    <div style="font-weight: 600; margin-bottom: 0.25rem;">${listing.title}</div>
+                                    <div style="font-size: 14px; color: var(--text-secondary);">
+                                        $${listing.price}/mo • ${listing.bedrooms} BR • ${listing.city}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('');
+                    } else {
+                        listingsList.innerHTML = '<div style="padding: 1rem; color: var(--text-secondary); text-align: center;">No listings yet. Generate some!</div>';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading apartments:', error);
+            }
+            
+            // Load profile completion
+            try {
+                const profileResponse = await fetch('/api/profile');
+                if (profileResponse.ok) {
+                    const profileData = await profileResponse.json();
+                    const profile = profileData.profile || {};
+                    
+                    // Calculate completion percentage
+                    const fields = ['age', 'gender', 'occupation', 'cleanliness_level', 'noise_tolerance', 
+                                  'sleep_schedule', 'work_schedule', 'smoking', 'pets', 'drinking', 
+                                  'social_level', 'budget_min', 'budget_max', 'preferred_location', 'bio'];
+                    const completed = fields.filter(field => profile[field] !== null && profile[field] !== undefined && profile[field] !== '').length;
+                    const completion = Math.round((completed / fields.length) * 100);
+                    
+                    document.getElementById('profile-completion').textContent = completion + '%';
+                    document.getElementById('profile-progress').style.width = completion + '%';
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+            }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>

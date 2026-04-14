@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browse Apartments - SmartRoomie</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <script src="/js/utils.js"></script>
+    <div class="app-container">
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Navigation Bar -->
+            <nav class="navbar">
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <div class="navbar-brand" onclick="window.location.href='/dashboard.html'">SmartRoomie</div>
+                    <div style="display: flex; gap: 1.5rem; align-items: center;">
+                        <a href="/dashboard.html" class="nav-link">Home</a>
+                        <a href="/apartments.html" class="nav-link">Apartments</a>
+                        <a href="/matches.html" class="nav-link">Matches</a>
+                        <a href="/groups.html" class="nav-link">Chat</a>
+                        <a href="/saved.html" class="nav-link">Saved</a>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div style="position: relative;">
+                            <div class="navbar-avatar" id="user-avatar" title="Profile" onclick="toggleUserMenu()" style="cursor: pointer;">N</div>
+                            <div class="dropdown-menu" id="user-menu">
+                                <div class="dropdown-item" style="pointer-events: none;">
+                                    <div class="sidebar-avatar" id="menu-avatar" style="width: 32px; height: 32px; font-size: 12px; margin: 0;">N</div>
+                                    <span id="navbar-user-name" style="font-weight: 500; color: var(--text-primary);"></span>
+                                </div>
+                                <div class="dropdown-divider"></div>
+                                <button class="dropdown-item" onclick="toggleDarkMode()">
+                                    <span>Toggle Dark Mode</span>
+                                </button>
+                                <div class="dropdown-divider"></div>
+                                <button class="dropdown-item" onclick="logout()" style="color: var(--accent-red);">
+                                    <span>Logout</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Header -->
+            <div style="margin-bottom: 2rem;">
+                <h1>Browse Apartments</h1>
+                <p class="subtitle" id="apartments-count">Search for apartments in your area</p>
+            </div>
+
+            <!-- Location Input -->
+            <div class="card" style="margin-bottom: 2rem; background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.1));">
+                <div style="display: flex; gap: 1rem; align-items: flex-start;">
+                    <div style="flex: 1;">
+                        <label class="form-label">Enter Location</label>
+                        <input 
+                            type="text" 
+                            class="form-control" 
+                            placeholder="e.g., Toronto, ON"
+                            id="location-input"
+                            value="Toronto, ON"
+                        >
+                        <small style="color: var(--text-secondary); font-size: 12px; margin-top: 0.25rem; display: block;">
+                            Enter a city and state/province to find apartments
+                        </small>
+                    </div>
+                    <div style="display: flex; flex-direction: column; justify-content: flex-end; padding-top: 1.75rem;">
+                        <button class="btn btn-primary" onclick="generateListings()" id="generate-btn" style="white-space: nowrap;">
+                            Find Apartments
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search and Filters -->
+            <div class="search-bar" id="search-filters" style="display: none;">
+                <input 
+                    type="text" 
+                    class="search-input" 
+                    placeholder="Search by location, title, or amenities..."
+                    id="search-input"
+                    onkeyup="filterListings()"
+                >
+                <button class="btn btn-outline">
+                    Filters
+                </button>
+                <select class="form-control" style="width: 150px;" id="sort-select" onchange="filterListings()">
+                    <option value="newest">Newest First</option>
+                    <option value="price-low">Price: Low to High</option>
+                    <option value="price-high">Price: High to Low</option>
+                </select>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loading" class="text-center hidden" style="padding: 3rem;">
+                <div class="spinner" style="margin: 0 auto;"></div>
+                <p style="color: var(--text-secondary); margin-top: 1rem;">Generating apartment listings...</p>
+            </div>
+
+            <!-- Listings -->
+            <div id="listings-section" style="display: none;">
+                <div style="margin-bottom: 1rem; color: var(--text-secondary); font-size: 14px;">
+                    Showing <span id="showing-count">0</span> listings
+                </div>
+
+                <div class="listing-grid" id="listings-grid">
+                    <!-- Listings will be populated here -->
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="text-center" style="padding: 3rem;">
+                <div style="font-size: 48px; margin-bottom: 1rem;">Apartments</div>
+                <h2 style="color: var(--text-secondary); margin-bottom: 0.5rem;">No listings yet</h2>
+                <p style="color: var(--text-light);">Enter a location above and click "Find Apartments" to generate listings</p>
+            </div>
+
+            <!-- Listing Details Modal -->
+            <div id="listing-modal" class="modal" onclick="if(event.target === this) closeListingModal()">
+                <div class="modal-content" onclick="event.stopPropagation()">
+                    <div class="modal-header">
+                        <h2 id="modal-title">Apartment Details</h2>
+                        <button class="modal-close" onclick="closeListingModal()">&times;</button>
+                    </div>
+                    <div class="modal-body" id="modal-body">
+                        <!-- Content will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Authentication check
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/user');
+                if (!response.ok) {
+                    window.location.href = '/';
+                    return false;
+                }
+                return true;
+            } catch (error) {
+                window.location.href = '/';
+                return false;
+            }
+        }
+        
+        // Toggle user menu dropdown
+        function toggleUserMenu() {
+            const menu = document.getElementById('user-menu');
+            if (menu) {
+                menu.classList.toggle('show');
+            }
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('user-menu');
+            const avatar = document.getElementById('user-avatar');
+            if (menu && avatar && !avatar.contains(event.target) && !menu.contains(event.target)) {
+                menu.classList.remove('show');
+            }
+        });
+        
+        // Load user info and update avatar
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/api/user');
+                if (response.ok) {
+                    const data = await response.json();
+                    const userName = data.user.name || 'User';
+                    
+                    // Update avatar with first letter of user's name
+                    const firstLetter = userName.charAt(0).toUpperCase();
+                    const userAvatar = document.getElementById('user-avatar');
+                    const menuAvatar = document.getElementById('menu-avatar');
+                    if (userAvatar) userAvatar.textContent = firstLetter;
+                    if (menuAvatar) menuAvatar.textContent = firstLetter;
+                    
+                    // Update navbar user name
+                    const navbarUserName = document.getElementById('navbar-user-name');
+                    if (navbarUserName) navbarUserName.textContent = userName;
+                }
+            } catch (error) {
+                console.error('Error loading user:', error);
+            }
+        }
+        
+        loadUserInfo();
+
+        // Logout function
+        async function logout() {
+            try {
+                const response = await fetch('/api/logout', { method: 'POST' });
+                if (response.ok) {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+        
+        // Check auth on load
+        checkAuth();
+        
+        let allListings = [];
+        let filteredListings = [];
+
+        async function generateListings() {
+            const location = document.getElementById('location-input').value.trim();
+            if (!location) {
+                alert('Please enter a location');
+                return;
+            }
+
+            const generateBtn = document.getElementById('generate-btn');
+            const loading = document.getElementById('loading');
+            const listingsSection = document.getElementById('listings-section');
+            const emptyState = document.getElementById('empty-state');
+
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Loading...';
+            loading.classList.remove('hidden');
+            listingsSection.style.display = 'none';
+            emptyState.style.display = 'none';
+
+            try {
+                // Generate new listings
+                console.log('Generating listings...');
+                const response = await fetch('/api/generate-listings', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ location, count: 6 })
+                });
+
+                if (!response.ok) {
+                    let errorMessage = 'Failed to generate listings';
+                    try {
+                        const errorData = await response.json();
+                        errorMessage = errorData.error || errorData.details || errorMessage;
+                        if (errorData.hint) {
+                            errorMessage += '\n\n' + errorData.hint;
+                        }
+                    } catch (e) {
+                        errorMessage = `Server error: ${response.status} ${response.statusText}`;
+                    }
+                    alert(errorMessage);
+                    emptyState.style.display = 'block';
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (data.listings && data.listings.length > 0) {
+                    // Hide empty state first
+                    emptyState.style.display = 'none';
+                    // Update listings arrays
+                    allListings = data.listings;
+                    filteredListings = [...allListings];
+                    // Display once
+                    displayListings(filteredListings);
+                    // Show sections
+                    document.getElementById('search-filters').style.display = 'flex';
+                    listingsSection.style.display = 'block';
+                } else {
+                    alert('No listings were generated. Please try again.');
+                    emptyState.style.display = 'block';
+                    listingsSection.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error generating listings:', error);
+                alert('Network error: ' + error.message + '\n\nMake sure the server is running and check your connection.');
+                emptyState.style.display = 'block';
+                listingsSection.style.display = 'none';
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.textContent = 'Find Apartments';
+                loading.classList.add('hidden');
+            }
+        }
+
+        function displayListings(listings) {
+            const grid = document.getElementById('listings-grid');
+            const count = document.getElementById('showing-count');
+            
+            if (!grid || !count) return; // Safety check
+            
+            console.log(`[Display] Showing ${listings.length} listings`);
+            if (listings.length > 0) {
+                console.log('[Display] Sample listing image:', listings[0].image_url);
+            }
+            
+            // Update counts
+            count.textContent = listings.length;
+            const apartmentsCountEl = document.getElementById('apartments-count');
+            if (apartmentsCountEl) {
+                apartmentsCountEl.textContent = `${listings.length} apartments available`;
+            }
+
+            if (listings.length === 0) {
+                grid.innerHTML = '<div class="text-center" style="grid-column: 1/-1; padding: 2rem; color: var(--text-secondary);">No listings match your search</div>';
+                return;
+            }
+
+            // Build HTML string first, then set innerHTML once to prevent flickering
+            const htmlString = listings.map(listing => {
+                const availabilityDate = listing.availability_date 
+                    ? new Date(listing.availability_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                    : 'Soon';
+                const amenities = listing.amenities 
+                    ? `<div class="listing-meta" style="margin-top: 0.5rem; font-size: 12px; color: var(--text-light);">
+                            ${listing.amenities.split(',').slice(0, 3).join(' • ')}
+                        </div>`
+                    : '';
+                const squareFeet = listing.square_feet ? `<span>${listing.square_feet} sq ft</span>` : '';
+                
+                return `
+                <div class="listing-card" onclick="showListingDetails(${listing.id})">
+                    <div style="position: relative;">
+                        <div style="position: relative; width: 100%; height: 200px; background: #E5E7EB; overflow: hidden;">
+                            ${listing.image_url ? `
+                            <img 
+                                src="${listing.image_url}" 
+                                alt="${listing.title || 'Apartment'}"
+                                class="listing-image"
+                                id="img-${listing.id}"
+                                crossorigin="anonymous"
+                                style="width: 100%; height: 100%; object-fit: cover; display: block; position: relative; z-index: 2;"
+                                onload="console.log('✓ Image loaded:', this.src); const p = document.getElementById('placeholder-${listing.id}'); if(p) p.style.display='none';"
+                                onerror="console.error('✗ Image failed:', this.src); const p = document.getElementById('placeholder-${listing.id}'); if(p) { p.style.display='flex'; p.textContent='Image unavailable'; }"
+                            >
+                            ` : ''}
+                            <div id="placeholder-${listing.id}" style="width: 100%; height: 100%; background: #E5E7EB; display: ${listing.image_url ? 'flex' : 'flex'}; align-items: center; justify-content: center; color: #9CA3AF; position: absolute; top: 0; left: 0; z-index: 1;">
+                                ${listing.image_url ? 'Loading...' : 'No Image'}
+                            </div>
+                        </div>
+                        <div class="listing-price">$${listing.price ? parseFloat(listing.price).toFixed(2) : '0.00'}/mo</div>
+                        <button class="btn" style="position: absolute; top: 10px; left: 10px; background: rgba(255,255,255,0.9); padding: 8px; z-index: 10;" onclick="event.stopPropagation(); saveApartment(${listing.id})" title="Save">
+                            Save
+                        </button>
+                    </div>
+                    <div class="listing-content">
+                        <div class="listing-title">${listing.title || 'Apartment Listing'}</div>
+                        <div class="listing-meta">
+                            <span>${listing.leasing_company || 'Property Management'}</span>
+                        </div>
+                        <div class="listing-meta">
+                            <span>${listing.address || ''}, ${listing.city || ''}${listing.state ? ', ' + listing.state : ''}</span>
+                        </div>
+                        <div class="listing-meta">
+                            <span>${listing.bedrooms || 0} BR</span>
+                            <span>${listing.bathrooms || 0} BA</span>
+                            ${squareFeet}
+                        </div>
+                        ${amenities}
+                        <div class="listing-meta" style="margin-top: 0.5rem;">
+                            <span>Available ${availabilityDate}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            }).join('');
+            
+            // Set innerHTML once to prevent flickering
+            grid.innerHTML = htmlString;
+            
+            // After rendering, check if images loaded and add timeout handlers
+            setTimeout(() => {
+                listings.forEach(listing => {
+                    if (listing.image_url) {
+                        const img = document.getElementById(`img-${listing.id}`);
+                        const placeholder = document.getElementById(`placeholder-${listing.id}`);
+                        if (img && placeholder) {
+                            // If image hasn't loaded after 5 seconds, show error
+                            setTimeout(() => {
+                                if (!img.complete || img.naturalHeight === 0) {
+                                    console.warn(`Image timeout for listing ${listing.id}:`, listing.image_url);
+                                    img.style.display = 'none';
+                                    placeholder.style.display = 'flex';
+                                    placeholder.textContent = 'Image failed to load';
+                                }
+                            }, 5000);
+                            
+                            // Double-check onload handler
+                            img.addEventListener('load', () => {
+                                placeholder.style.display = 'none';
+                            });
+                            
+                            img.addEventListener('error', () => {
+                                console.error(`Image error for listing ${listing.id}:`, listing.image_url);
+                                img.style.display = 'none';
+                                placeholder.style.display = 'flex';
+                                placeholder.textContent = 'Failed to load';
+                            });
+                        }
+                    }
+                });
+            }, 100);
+        }
+
+        function filterListings() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const sortBy = document.getElementById('sort-select').value;
+
+            filteredListings = allListings.filter(listing => {
+                const searchable = `${listing.title} ${listing.address} ${listing.city} ${listing.amenities || ''}`.toLowerCase();
+                return searchable.includes(searchTerm);
+            });
+
+            // Sort
+            if (sortBy === 'price-low') {
+                filteredListings.sort((a, b) => a.price - b.price);
+            } else if (sortBy === 'price-high') {
+                filteredListings.sort((a, b) => b.price - a.price);
+            } else {
+                filteredListings.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+            }
+
+            displayListings(filteredListings);
+        }
+
+        // Allow Enter key to generate listings
+        document.getElementById('location-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                generateListings();
+            }
+        });
+
+        // Load existing listings on page load
+        let listingsLoaded = false;
+        async function loadExistingListings() {
+            // Prevent multiple simultaneous loads
+            if (listingsLoaded) return;
+            
+            try {
+                const response = await fetch('/api/apartments');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.listings && data.listings.length > 0) {
+                        listingsLoaded = true;
+                        allListings = data.listings;
+                        filteredListings = [...allListings];
+                        displayListings(filteredListings);
+                        document.getElementById('search-filters').style.display = 'flex';
+                        document.getElementById('listings-section').style.display = 'block';
+                        document.getElementById('empty-state').style.display = 'none';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading listings:', error);
+            }
+        }
+
+        async function saveApartment(apartmentId) {
+            try {
+                const response = await fetch(`/api/saved/apartments/${apartmentId}`, { method: 'POST' });
+                if (response.ok) {
+                    alert('Apartment saved!');
+                }
+            } catch (error) {
+                console.error('Error saving apartment:', error);
+            }
+        }
+
+        async function showListingDetails(listingId) {
+            // Show loading state
+            const modalBody = document.getElementById('modal-body');
+            modalBody.innerHTML = '<div style="text-align: center; padding: 2rem;"><div class="spinner" style="margin: 0 auto;"></div><p style="margin-top: 1rem; color: var(--text-secondary);">Loading listing details...</p></div>';
+            document.getElementById('modal-title').textContent = 'Loading...';
+            document.getElementById('listing-modal').style.display = 'flex';
+            
+            try {
+                // Fetch fresh listing data from API
+                const response = await fetch(`/api/apartments?id=${listingId}`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch listing details');
+                }
+                
+                const data = await response.json();
+                const listing = data.listing || data.listings?.[0];
+                
+                if (!listing) {
+                    throw new Error('Listing not found');
+                }
+
+                // Debug: Log the listing data
+                console.log('[Modal] Loading listing:', listing.id, 'Price:', listing.price, 'Image:', listing.image_url);
+
+                // Populate modal with fresh data
+                document.getElementById('modal-title').textContent = listing.title || 'Apartment Details';
+                
+                // Format price correctly - handle both number and string
+                let price = 0;
+                if (listing.price) {
+                    if (typeof listing.price === 'string') {
+                        price = parseFloat(listing.price.replace(/[^0-9.]/g, '')) || 0;
+                    } else {
+                        price = parseFloat(listing.price) || 0;
+                    }
+                }
+                
+                // Validate and format availability date
+                let availabilityDate = 'Contact for availability';
+                if (listing.availability_date) {
+                    const listingDate = new Date(listing.availability_date);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    
+                    // If date is in the past, show a future date instead
+                    if (listingDate < today) {
+                        const daysFromNow = 30;
+                        const futureDate = new Date(today);
+                        futureDate.setDate(today.getDate() + daysFromNow);
+                        availabilityDate = futureDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+                    } else {
+                        availabilityDate = listingDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+                    }
+                }
+                
+                const amenities = listing.amenities ? listing.amenities.split(',').map(a => a.trim()) : [];
+                
+                // Handle image URL - ensure it's valid
+                const imageUrl = listing.image_url && listing.image_url.trim() && listing.image_url !== 'null' ? listing.image_url.trim() : null;
+                
+                modalBody.innerHTML = `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                    <div>
+                        ${imageUrl ? `
+                        <img 
+                            src="${imageUrl}" 
+                            alt="${listing.title || 'Apartment'}"
+                            id="modal-image-${listing.id}"
+                            style="width: 100%; height: 400px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem; display: block;"
+                            onload="document.getElementById('modal-placeholder-${listing.id}').style.display='none';"
+                            onerror="console.error('Modal image failed:', '${imageUrl}'); this.style.display='none'; document.getElementById('modal-placeholder-${listing.id}').style.display='flex';"
+                        >
+                        ` : ''}
+                        <div id="modal-placeholder-${listing.id}" style="width: 100%; height: 400px; background: #E5E7EB; display: ${imageUrl ? 'flex' : 'flex'}; align-items: center; justify-content: center; color: #9CA3AF; border-radius: 8px; margin-bottom: 1rem;">
+                            ${imageUrl ? 'Loading image...' : 'No Image Available'}
+                        </div>
+                    </div>
+                    <div>
+                        <div style="font-size: 32px; font-weight: 700; color: var(--accent-blue); margin-bottom: 1rem;">
+                            $${price.toFixed(2)}/mo
+                        </div>
+                        <div style="margin-bottom: 1.5rem;">
+                            <h3 style="font-size: 24px; font-weight: 600; margin-bottom: 0.5rem;">${listing.title || 'Apartment'}</h3>
+                            <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">
+                                <strong>Property Management:</strong> ${listing.leasing_company || 'Not specified'}
+                            </p>
+                            <p style="color: var(--text-secondary);">
+                                <strong>Address:</strong> ${listing.address || ''}, ${listing.city || ''}${listing.state ? ', ' + listing.state : ''}
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 2rem; margin-bottom: 1.5rem; padding: 1rem; background: var(--light-bg); border-radius: 8px;">
+                            <div>
+                                <div style="font-size: 14px; color: var(--text-secondary);">Bedrooms</div>
+                                <div style="font-size: 20px; font-weight: 600;">${listing.bedrooms || 0}</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 14px; color: var(--text-secondary);">Bathrooms</div>
+                                <div style="font-size: 20px; font-weight: 600;">${listing.bathrooms || 0}</div>
+                            </div>
+                            ${listing.square_feet ? `
+                            <div>
+                                <div style="font-size: 14px; color: var(--text-secondary);">Square Feet</div>
+                                <div style="font-size: 20px; font-weight: 600;">${listing.square_feet}</div>
+                            </div>
+                            ` : ''}
+                        </div>
+                        <div style="margin-bottom: 1.5rem;">
+                            <strong style="display: block; margin-bottom: 0.5rem;">Available:</strong>
+                            <span style="color: var(--accent-green); font-weight: 600;">${availabilityDate}</span>
+                        </div>
+                        <button class="btn btn-primary" onclick="saveApartment(${listing.id}); closeListingModal();" style="width: 100%; margin-bottom: 1rem;">
+                            Save Listing
+                        </button>
+                    </div>
+                </div>
+                ${listing.description ? `
+                <div style="margin-bottom: 1.5rem;">
+                    <h3 style="font-size: 18px; font-weight: 600; margin-bottom: 0.5rem;">Description</h3>
+                    <p style="color: var(--text-secondary); line-height: 1.6;">${listing.description}</p>
+                </div>
+                ` : ''}
+                ${amenities.length > 0 ? `
+                <div style="margin-bottom: 1.5rem;">
+                    <h3 style="font-size: 18px; font-weight: 600; margin-bottom: 0.5rem;">Amenities</h3>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                        ${amenities.map(amenity => `
+                            <span style="padding: 0.5rem 1rem; background: var(--light-bg); border-radius: 6px; font-size: 14px; color: var(--text-primary);">
+                                ${amenity}
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+            `;
+            
+            // Force image reload if URL exists
+            if (imageUrl) {
+                setTimeout(() => {
+                    const img = document.getElementById(`modal-image-${listing.id}`);
+                    if (img) {
+                        // Add timestamp to force reload if image failed
+                        img.addEventListener('error', function() {
+                            console.error('Modal image failed to load:', imageUrl);
+                            this.style.display = 'none';
+                            const placeholder = document.getElementById(`modal-placeholder-${listing.id}`);
+                            if (placeholder) {
+                                placeholder.style.display = 'flex';
+                                placeholder.textContent = 'Image unavailable';
+                            }
+                        });
+                    }
+                }, 100);
+            }
+            } catch (error) {
+                console.error('Error loading listing details:', error);
+                modalBody.innerHTML = `
+                    <div style="text-align: center; padding: 2rem;">
+                        <p style="color: var(--accent-red); margin-bottom: 1rem;">Failed to load listing details</p>
+                        <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 1rem;">${error.message}</p>
+                        <button class="btn btn-outline" onclick="closeListingModal()">Close</button>
+                    </div>
+                `;
+            }
+        }
+
+        function closeListingModal() {
+            document.getElementById('listing-modal').style.display = 'none';
+        }
+
+        // Close modal on Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeListingModal();
+            }
+        });
+
+        // Load listings when page loads (only once)
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', loadExistingListings);
+        } else {
+            loadExistingListings();
+        }
+    </script>
+</body>
+</html>

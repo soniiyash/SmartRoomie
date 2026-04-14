@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartRoomie - Find Your Perfect Roommate</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/utils.js"></script>
+    <style>
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--light-bg);
+            padding: 2rem;
+        }
+        .auth-card {
+            max-width: 500px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="light-sidebar">
+    <div class="auth-container">
+        <div class="card auth-card">
+            <div class="text-center" style="margin-bottom: 2rem;">
+                <h1 style="font-size: 32px; margin-bottom: 0.5rem;">SmartRoomie</h1>
+                <p class="subtitle">Find Your Perfect Roommate Match</p>
+            </div>
+
+            <!-- Alert Messages -->
+            <div id="alert-container"></div>
+
+            <!-- Login Form -->
+            <div id="login-form">
+                <h2 class="text-center mb-3">Login</h2>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input 
+                            type="email" 
+                            class="form-control" 
+                            id="login-email" 
+                            placeholder="your@email.com"
+                            required
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input 
+                            type="password" 
+                            class="form-control" 
+                            id="login-password" 
+                            placeholder="Enter your password"
+                            required
+                        >
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Login</button>
+                </form>
+                <p class="text-center mt-3">
+                    Don't have an account? 
+                    <a href="#" id="show-register" style="color: var(--accent-blue); text-decoration: none; font-weight: 600;">Register here</a>
+                </p>
+            </div>
+
+            <!-- Register Form -->
+            <div id="register-form" class="hidden">
+                <h2 class="text-center mb-3">Create Account</h2>
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input 
+                            type="text" 
+                            class="form-control" 
+                            id="register-name" 
+                            placeholder="John Doe"
+                            required
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input 
+                            type="email" 
+                            class="form-control" 
+                            id="register-email" 
+                            placeholder="your@email.com"
+                            required
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input 
+                            type="password" 
+                            class="form-control" 
+                            id="register-password" 
+                            placeholder="At least 6 characters"
+                            required
+                            minlength="6"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Confirm Password</label>
+                        <input 
+                            type="password" 
+                            class="form-control" 
+                            id="register-confirm-password" 
+                            placeholder="Confirm your password"
+                            required
+                        >
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Register</button>
+                </form>
+                <p class="text-center mt-3">
+                    Already have an account? 
+                    <a href="#" id="show-login" style="color: var(--accent-blue); text-decoration: none; font-weight: 600;">Login here</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/auth.js"></script>
+</body>
+</html>

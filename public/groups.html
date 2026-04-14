@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Groups - SmartRoomie</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/utils.js"></script>
+    <style>
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+        }
+        
+        .chat-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            min-height: 0;
+        }
+        
+        .message {
+            display: flex;
+            gap: 0.75rem;
+            max-width: 70%;
+        }
+        
+        .message.sent {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+        
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+        
+        .message.sent .message-avatar {
+            background-color: var(--accent-orange);
+            color: white;
+        }
+        
+        .message.received .message-avatar {
+            background-color: var(--text-light);
+            color: var(--text-primary);
+        }
+        
+        .message-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        
+        .message-bubble {
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .message.sent .message-bubble {
+            background-color: var(--accent-orange);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message.received .message-bubble {
+            background-color: var(--light-bg);
+            color: var(--text-primary);
+            border-bottom-left-radius: 4px;
+        }
+        
+        body.dark-theme .message.received .message-bubble {
+            background-color: var(--dark-card);
+            color: var(--text-white);
+        }
+        
+        .message-sender {
+            font-weight: 600;
+            font-size: 12px;
+            margin-bottom: 0.25rem;
+        }
+        
+        .message.sent .message-sender {
+            color: var(--accent-orange);
+            text-align: right;
+        }
+        
+        .message.received .message-sender {
+            color: var(--text-secondary);
+        }
+        
+        .message-time {
+            font-size: 11px;
+            color: var(--text-light);
+            margin-top: 0.25rem;
+        }
+        
+        .message.sent .message-time {
+            text-align: right;
+        }
+        
+        .chat-input-container {
+            display: flex;
+            gap: 0.5rem;
+            padding: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            font-size: 14px;
+            background-color: var(--light-card);
+            color: var(--text-primary);
+        }
+        
+        body.dark-theme .chat-input {
+            background-color: var(--dark-card);
+            border-color: var(--text-light);
+            color: var(--text-white);
+        }
+        
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--accent-orange);
+        }
+        
+        .send-button {
+            width: 48px;
+            height: 48px;
+            border-radius: 24px;
+            background-color: var(--accent-orange);
+            color: white;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .send-button:hover {
+            background-color: #EA580C;
+            transform: scale(1.05);
+        }
+        
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Main Content -->
+        <div class="main-content" style="padding: 0; display: flex; flex-direction: column; height: 100vh;">
+            <!-- Navigation Bar -->
+            <nav class="navbar" style="margin: 0; flex-shrink: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <div class="navbar-brand" onclick="window.location.href='/dashboard.html'">SmartRoomie</div>
+                    <div style="display: flex; gap: 1.5rem; align-items: center;">
+                        <a href="/dashboard.html" class="nav-link">Home</a>
+                        <a href="/apartments.html" class="nav-link">Apartments</a>
+                        <a href="/matches.html" class="nav-link">Matches</a>
+                        <a href="/groups.html" class="nav-link">Chat</a>
+                        <a href="/saved.html" class="nav-link">Saved</a>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <button class="theme-toggle" title="Toggle Dark Mode" onclick="toggleDarkMode()">Dark</button>
+                        <div style="position: relative;">
+                            <div class="sidebar-avatar" id="user-avatar" title="Profile" onclick="toggleUserMenu()" style="cursor: pointer;">N</div>
+                            <div class="dropdown-menu" id="user-menu">
+                                <div class="dropdown-item" style="pointer-events: none;">
+                                    <div class="sidebar-avatar" id="menu-avatar" style="width: 32px; height: 32px; font-size: 12px; margin: 0;">N</div>
+                                    <span id="navbar-user-name" style="font-weight: 500; color: var(--text-primary);"></span>
+                                </div>
+                                <div class="dropdown-divider"></div>
+                                <button class="dropdown-item" onclick="toggleDarkMode()">
+                                    <span>Toggle Dark Mode</span>
+                                </button>
+                                <div class="dropdown-divider"></div>
+                                <button class="dropdown-item" onclick="logout()" style="color: var(--accent-red);">
+                                    <span>Logout</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="card" style="margin: 0; flex: 1; display: flex; flex-direction: column; min-height: 0;">
+                <!-- Chat Header -->
+                <div class="chat-header">
+                    <button style="background: none; border: none; cursor: pointer; font-size: 20px; color: var(--text-secondary);" onclick="window.location.href='/dashboard.html'">
+                        ←
+                    </button>
+                    <div style="color: var(--accent-green); font-size: 20px;">Chat</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 18px; color: var(--text-primary);">Spring 2026 Roomies</div>
+                        <div style="font-size: 14px; color: var(--text-secondary);">2 members</div>
+                    </div>
+                    <div style="flex: 1;"></div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('chat')">Chat</button>
+                    <button class="tab" onclick="switchTab('listings')" id="listings-tab">Listings</button>
+                    <button class="tab" onclick="switchTab('members')">Members</button>
+                </div>
+
+                <!-- Chat Tab -->
+                <div class="chat-container" id="chat-tab">
+                    <div class="chat-messages" id="chat-messages">
+                        <!-- Sent Message -->
+                        <div class="message sent">
+                            <div class="message-avatar">SC</div>
+                            <div class="message-content">
+                                <div class="message-sender">Sarah Chen</div>
+                                <div class="message-bubble">
+                                    Hey! I found a great 2BR near campus. Check it out!
+                                </div>
+                                <div class="message-time">5:00 AM</div>
+                            </div>
+                        </div>
+
+                        <!-- Received Message -->
+                        <div class="message received">
+                            <div class="message-avatar">ER</div>
+                            <div class="message-content">
+                                <div class="message-sender">Emily Rodriguez</div>
+                                <div class="message-bubble">
+                                    Looks perfect! The location is great for my engineering classes.
+                                </div>
+                                <div class="message-time">5:15 AM</div>
+                            </div>
+                        </div>
+
+                        <!-- Another Sent Message -->
+                        <div class="message sent">
+                            <div class="message-avatar">SC</div>
+                            <div class="message-content">
+                                <div class="message-sender">Sarah Chen</div>
+                                <div class="message-bubble">
+                                    Should we schedule a tour this weekend?
+                                </div>
+                                <div class="message-time">5:20 AM</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input -->
+                    <div class="chat-input-container">
+                        <input 
+                            type="text" 
+                            class="chat-input" 
+                            placeholder="Type a message..."
+                            id="message-input"
+                            onkeypress="handleKeyPress(event)"
+                        >
+                        <button class="send-button" onclick="sendMessage()">
+                            Send
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Listings Tab (Hidden by default) -->
+                <div class="chat-container" id="listings-tab" style="display: none; padding: 1.5rem; overflow-y: auto;">
+                    <div id="listings-content">
+                        <div style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                            <p>Loading listings...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Members Tab (Hidden by default) -->
+                <div class="chat-container" id="members-tab" style="display: none; padding: 1.5rem; overflow-y: auto;">
+                    <div id="members-content">
+                        <div style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                            <p>Loading members...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Authentication check
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/user');
+                if (!response.ok) {
+                    window.location.href = '/';
+                    return false;
+                }
+                return true;
+            } catch (error) {
+                window.location.href = '/';
+                return false;
+            }
+        }
+        
+        // Toggle user menu dropdown
+        function toggleUserMenu() {
+            const menu = document.getElementById('user-menu');
+            if (menu) {
+                menu.classList.toggle('show');
+            }
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('user-menu');
+            const avatar = document.getElementById('user-avatar');
+            if (menu && avatar && !avatar.contains(event.target) && !menu.contains(event.target)) {
+                menu.classList.remove('show');
+            }
+        });
+        
+        // Load user info and update avatar
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/api/user');
+                if (response.ok) {
+                    const data = await response.json();
+                    const userName = data.user.name || 'User';
+                    
+                    // Update avatar with first letter of user's name
+                    const firstLetter = userName.charAt(0).toUpperCase();
+                    const userAvatar = document.getElementById('user-avatar');
+                    const menuAvatar = document.getElementById('menu-avatar');
+                    if (userAvatar) userAvatar.textContent = firstLetter;
+                    if (menuAvatar) menuAvatar.textContent = firstLetter;
+                    
+                    // Update navbar user name
+                    const navbarUserName = document.getElementById('navbar-user-name');
+                    if (navbarUserName) navbarUserName.textContent = userName;
+                }
+            } catch (error) {
+                console.error('Error loading user:', error);
+            }
+        }
+        
+        loadUserInfo();
+
+        // Logout function
+        async function logout() {
+            try {
+                const response = await fetch('/api/logout', { method: 'POST' });
+                if (response.ok) {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+        
+        // Check auth on load
+        checkAuth();
+        
+        let currentGroupId = null;
+        let currentUserId = null;
+
+        async function initGroup() {
+            const isAuth = await checkAuth();
+            if (!isAuth) return;
+            try {
+                // Get current user
+                const userResponse = await fetch('/api/user');
+                if (userResponse.ok) {
+                    const userData = await userResponse.json();
+                    currentUserId = userData.user.id;
+                }
+                
+                // Get or create default group
+                const groupResponse = await fetch('/api/groups/default');
+                if (groupResponse.ok) {
+                    const groupData = await groupResponse.json();
+                    currentGroupId = groupData.group.id;
+                    document.querySelector('.chat-header div:nth-child(3) div').textContent = groupData.group.name;
+                    loadMessages();
+                }
+            } catch (error) {
+                console.error('Error initializing group:', error);
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+            
+            if (!message || !currentGroupId) return;
+
+            const messagesContainer = document.getElementById('chat-messages');
+            
+            // Get current user info
+            let currentUser = 'SC';
+            let currentUserName = 'You';
+            try {
+                const userResponse = await fetch('/api/user');
+                if (userResponse.ok) {
+                    const userData = await userResponse.json();
+                    currentUser = userData.user.name.split(' ').map(n => n[0]).join('').toUpperCase();
+                    currentUserName = userData.user.name;
+                    currentUserId = userData.user.id;
+                }
+            } catch (e) {}
+            
+            // Add user message immediately
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message sent';
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${currentUser}</div>
+                <div class="message-content">
+                    <div class="message-sender">${currentUserName}</div>
+                    <div class="message-bubble">${message}</div>
+                    <div class="message-time">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(messageDiv);
+            input.value = '';
+            input.disabled = true;
+            
+            // Scroll to bottom
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            
+            // Send to server (which will generate AI reply)
+            try {
+                const response = await fetch(`/api/groups/${currentGroupId}/messages`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message_text: message })
+                });
+                
+                if (response.ok) {
+                    // Reload messages to get AI reply
+                    setTimeout(loadMessages, 1000);
+                }
+            } catch (error) {
+                console.error('Error sending message:', error);
+            } finally {
+                input.disabled = false;
+            }
+        }
+
+        async function loadMessages() {
+            if (!currentGroupId) return;
+            try {
+                const response = await fetch(`/api/groups/${currentGroupId}/messages`);
+                if (response.ok) {
+                    const data = await response.json();
+                    displayMessages(data.messages);
+                }
+            } catch (error) {
+                console.error('Error loading messages:', error);
+            }
+        }
+
+        function displayMessages(messages) {
+            const container = document.getElementById('chat-messages');
+            if (!currentUserId) return;
+            
+            container.innerHTML = messages.map(msg => {
+                const initials = msg.name.split(' ').map(n => n[0]).join('').toUpperCase();
+                const isSent = msg.user_id === currentUserId;
+                const isAI = msg.is_ai_generated;
+                
+                return `
+                    <div class="message ${isSent ? 'sent' : 'received'}">
+                        <div class="message-avatar">${initials}</div>
+                        <div class="message-content">
+                            <div class="message-sender">${msg.name}${isAI ? ' (AI)' : ''}</div>
+                            <div class="message-bubble">${msg.message_text}</div>
+                            <div class="message-time">${new Date(msg.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Initialize group and load messages on page load
+        initGroup();
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+        
+        // Tab switching
+        function switchTab(tabName) {
+            document.getElementById('chat-tab').style.display = 'none';
+            document.getElementById('listings-tab').style.display = 'none';
+            document.getElementById('members-tab').style.display = 'none';
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            
+            if (tabName === 'chat') {
+                document.getElementById('chat-tab').style.display = 'flex';
+                document.querySelectorAll('.tab')[0].classList.add('active');
+            } else if (tabName === 'listings') {
+                document.getElementById('listings-tab').style.display = 'flex';
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                loadGroupListings();
+            } else if (tabName === 'members') {
+                document.getElementById('members-tab').style.display = 'flex';
+                document.querySelectorAll('.tab')[2].classList.add('active');
+                loadGroupMembers();
+            }
+        }
+        
+        // Load combined apartment listings from all group members
+        async function loadGroupListings() {
+            const container = document.getElementById('listings-content');
+            if (!currentGroupId) {
+                container.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--text-secondary);">No group selected</div>';
+                return;
+            }
+            try {
+                const response = await fetch(`/api/groups/${currentGroupId}/listings`);
+                if (!response.ok) throw new Error('Failed to load listings');
+                const data = await response.json();
+                const listings = data.listings || [];
+                if (listings.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--text-secondary);">No saved apartments yet</div>';
+                    return;
+                }
+                document.getElementById('listings-tab').textContent = `Listings (${listings.length})`;
+                container.innerHTML = `<h3 style="margin-bottom: 1rem; color: var(--text-primary);">Saved Apartments</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
+                        ${listings.map(l => `<div class="listing-card" style="cursor: pointer;">
+                            <div style="position: relative;"><div style="width: 100%; height: 180px; background: #E5E7EB; overflow: hidden; border-radius: 8px 8px 0 0;">
+                                ${l.image_url ? `<img src="${l.image_url}" alt="${l.title}" style="width: 100%; height: 100%; object-fit: cover;">` : ''}
+                            </div><div class="listing-price" style="position: absolute; bottom: 10px; right: 10px; background: white; padding: 8px 12px; border-radius: 6px;">$${parseFloat(l.price || 0).toFixed(2)}/mo</div></div>
+                            <div style="padding: 1rem;"><div class="listing-title">${l.title || 'Apartment'}</div>
+                            <div style="font-size: 13px; color: var(--text-secondary); margin-top: 0.5rem;">${l.bedrooms || 0} BR • ${l.bathrooms || 0} BA</div>
+                            <div style="font-size: 12px; color: var(--text-light); margin-top: 0.25rem;">Saved by ${l.saved_by_name}</div></div></div>`).join('')}
+                    </div>`;
+            } catch (error) {
+                console.error('Error loading listings:', error);
+                container.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--accent-red);">Failed to load listings</div>';
+            }
+        }
+        
+        // Load group members with their profile info
+        async function loadGroupMembers() {
+            const container = document.getElementById('members-content');
+            if (!currentGroupId) {
+                container.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--text-secondary);">No group selected</div>';
+                return;
+            }
+            try {
+                const response = await fetch(`/api/groups/${currentGroupId}/members`);
+                if (!response.ok) throw new Error('Failed to load members');
+                const data = await response.json();
+                const members = data.members || [];
+                if (members.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--text-secondary);">No members found</div>';
+                    return;
+                }
+                container.innerHTML = `<h3 style="margin-bottom: 1rem; color: var(--text-primary);">Group Members</h3>
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        ${members.map(m => `<div style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: var(--light-card); border-radius: 12px; border: 1px solid var(--border-color);">
+                            <div class="sidebar-avatar" style="width: 48px; height: 48px; font-size: 18px;">${m.name ? m.name.charAt(0).toUpperCase() : 'U'}</div>
+                            <div style="flex: 1;"><div style="font-weight: 600; font-size: 16px; color: var(--text-primary);">${m.name}${m.is_current_user ? ' (You)' : ''}</div>
+                            ${m.occupation ? `<div style="font-size: 13px; color: var(--text-secondary);">${m.occupation}</div>` : ''}
+                            ${m.bio ? `<div style="font-size: 13px; color: var(--text-light); margin-top: 0.5rem;">${m.bio}</div>` : ''}
+                            ${m.age || m.budget_min ? `<div style="font-size: 12px; color: var(--text-light); margin-top: 0.5rem;">${m.age ? `Age: ${m.age}` : ''}${m.budget_min && m.budget_max ? ` • Budget: $${m.budget_min}-$${m.budget_max}/mo` : ''}</div>` : ''}
+                            </div></div>`).join('')}
+                    </div>`;
+            } catch (error) {
+                console.error('Error loading members:', error);
+                container.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--accent-red);">Failed to load members</div>';
+            }
+        }
+    </script>
+</body>
+</html>

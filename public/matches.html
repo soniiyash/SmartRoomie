@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matches - SmartRoomie</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <script src="/js/utils.js"></script>
+    <div class="app-container">
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Navigation Bar -->
+            <nav class="navbar">
+        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <div class="navbar-brand" onclick="window.location.href='/dashboard.html'">SmartRoomie</div>
+                    <div style="display: flex; gap: 1.5rem; align-items: center;">
+                        <a href="/dashboard.html" class="nav-link">Home</a>
+                        <a href="/apartments.html" class="nav-link">Apartments</a>
+                        <a href="/matches.html" class="nav-link">Matches</a>
+                        <a href="/groups.html" class="nav-link">Chat</a>
+                        <a href="/saved.html" class="nav-link">Saved</a>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <button class="theme-toggle" title="Toggle Dark Mode" onclick="toggleDarkMode()">Dark</button>
+                        <div style="position: relative;">
+                            <div class="sidebar-avatar" id="user-avatar" title="Profile" onclick="toggleUserMenu()" style="cursor: pointer;">N</div>
+                            <div class="dropdown-menu" id="user-menu">
+                                <div class="dropdown-item" style="pointer-events: none;">
+                                    <div class="sidebar-avatar" id="menu-avatar" style="width: 32px; height: 32px; font-size: 12px; margin: 0;">N</div>
+                                    <span id="navbar-user-name" style="font-weight: 500; color: var(--text-primary);"></span>
+                                </div>
+                                <div class="dropdown-divider"></div>
+                                <button class="dropdown-item" onclick="toggleDarkMode()">
+                                    <span>Toggle Dark Mode</span>
+                                </button>
+                                <div class="dropdown-divider"></div>
+                                <button class="dropdown-item" onclick="logout()" style="color: var(--accent-red);">
+                                    <span>Logout</span>
+                                </button>
+                            </div>
+                        </div>
+            </div>
+        </div>
+    </nav>
+
+            <!-- Header -->
+            <div style="margin-bottom: 2rem;">
+                <h1 style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span style="color: var(--accent-purple);">Matches</span>
+                </h1>
+                <p class="subtitle">Find and connect with potential roommates</p>
+            </div>
+
+            <!-- Tabs -->
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                <button class="btn" style="background: transparent; color: var(--accent-purple); border: none; padding: 0; font-weight: 600;">
+                    Smart <span class="badge badge-purple" id="smart-count">2</span>
+                </button>
+                <button class="btn" style="background: transparent; color: var(--text-secondary); border: none; padding: 0;">
+                    Manual
+                </button>
+                <div style="flex: 1;"></div>
+                <button class="btn btn-outline">
+                    Browse
+                    </button>
+            </div>
+
+            <!-- Smart Matching Info -->
+            <div class="ai-insight" style="margin-bottom: 2rem;">
+                <div style="display: flex; align-items: start; gap: 0.5rem;">
+                    <span class="ai-insight-icon">🤖</span>
+                    <div>
+                        <div style="font-weight: 600; margin-bottom: 0.25rem; color: var(--accent-purple);">Smart Matching</div>
+                        <div style="font-size: 14px; color: var(--text-secondary);">
+                            Our algorithm analyzes 15+ lifestyle factors including sleep schedule, cleanliness, social preferences, and budget to find your most compatible roommates.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alert Messages -->
+            <div id="alert-container"></div>
+
+            <!-- Loading State -->
+            <div id="loading" class="text-center hidden">
+                <div class="spinner"></div>
+                <p style="color: var(--text-secondary); margin-top: 1rem;">Finding your perfect matches...</p>
+            </div>
+
+            <!-- No Matches -->
+            <div id="no-matches" class="hidden text-center" style="padding: 3rem;">
+                <h2 style="color: var(--text-secondary);">No matches found yet</h2>
+                <p style="color: var(--text-light); margin: 1rem 0;">Complete your profile to start finding compatible roommates!</p>
+                <a href="/questionnaire.html" class="btn btn-primary">Complete Profile</a>
+            </div>
+
+            <!-- New Matches Section -->
+            <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                <h2 class="section-title">
+                    New Matches <span class="badge badge-purple" id="new-matches-count">0</span>
+                </h2>
+                <button class="btn btn-primary" onclick="generateFakeMatches()" id="generate-matches-btn">
+                    Generate Matches
+                </button>
+            </div>
+
+            <!-- Matches Container -->
+            <div id="matches-container"></div>
+        </div>
+    </div>
+
+    <script>
+        // Authentication check
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/user');
+                if (!response.ok) {
+                    window.location.href = '/';
+                    return false;
+                }
+                return true;
+            } catch (error) {
+                window.location.href = '/';
+                return false;
+            }
+        }
+        
+        // Toggle user menu dropdown
+        function toggleUserMenu() {
+            const menu = document.getElementById('user-menu');
+            if (menu) {
+                menu.classList.toggle('show');
+            }
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('user-menu');
+            const avatar = document.getElementById('user-avatar');
+            if (menu && avatar && !avatar.contains(event.target) && !menu.contains(event.target)) {
+                menu.classList.remove('show');
+            }
+        });
+        
+        // Load user info and update avatar
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/api/user');
+                if (response.ok) {
+                    const data = await response.json();
+                    const userName = data.user.name || 'User';
+                    
+                    // Update avatar with first letter of user's name
+                    const firstLetter = userName.charAt(0).toUpperCase();
+                    const userAvatar = document.getElementById('user-avatar');
+                    const menuAvatar = document.getElementById('menu-avatar');
+                    if (userAvatar) userAvatar.textContent = firstLetter;
+                    if (menuAvatar) menuAvatar.textContent = firstLetter;
+                    
+                    // Update navbar user name
+                    const navbarUserName = document.getElementById('navbar-user-name');
+                    if (navbarUserName) navbarUserName.textContent = userName;
+                }
+            } catch (error) {
+                console.error('Error loading user:', error);
+            }
+        }
+        
+        loadUserInfo();
+
+        // Logout function
+        async function logout() {
+            try {
+                const response = await fetch('/api/logout', { method: 'POST' });
+                if (response.ok) {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+        
+        // Check auth on load
+        checkAuth();
+    </script>
+    <script>
+        // Update matches display to match new design
+        async function loadMatches() {
+            const loading = document.getElementById('loading');
+            const noMatches = document.getElementById('no-matches');
+            const container = document.getElementById('matches-container');
+            
+            if (!loading || !noMatches || !container) return;
+            
+            loading.classList.remove('hidden');
+            container.innerHTML = '';
+
+            try {
+                const response = await fetch('/api/matches');
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        window.location.href = '/';
+                        return;
+                    }
+                    throw new Error('Failed to load matches');
+                }
+
+                const data = await response.json();
+                const matches = data.matches || [];
+
+                if (matches.length === 0) {
+                    loading.classList.add('hidden');
+                    noMatches.classList.remove('hidden');
+                    document.getElementById('smart-count').textContent = '0';
+                    document.getElementById('new-matches-count').textContent = '0';
+                    return;
+                }
+
+                loading.classList.add('hidden');
+                noMatches.classList.add('hidden');
+                document.getElementById('smart-count').textContent = matches.length;
+                document.getElementById('new-matches-count').textContent = matches.length;
+
+                matches.forEach(match => {
+                    const matchCard = createMatchCard(match);
+                    container.appendChild(matchCard);
+                });
+
+            } catch (error) {
+                console.error('Error loading matches:', error);
+                loading.classList.add('hidden');
+                showAlert('Failed to load matches. Please try again.', 'error');
+            }
+        }
+
+        function createMatchCard(match) {
+            const card = document.createElement('div');
+            card.className = 'match-card';
+            card.setAttribute('data-match-id', match.match_id || match.matched_user_id || match.id);
+            
+            const initials = match.name.split(' ').map(n => n[0]).join('').toUpperCase();
+            const score = Math.round(match.compatibility_score);
+            
+            // Calculate compatibility breakdown based on actual match data
+            const breakdown = {
+                'Budget': match.budget_min && match.budget_max ? 
+                    (Math.abs((match.budget_min + match.budget_max) / 2 - ((match.budget_min || 0) + (match.budget_max || 0)) / 2) < 200 ? 95 : 75) : 85,
+                'Schedule': match.sleep_schedule ? 
+                    (match.sleep_schedule === 'flexible' ? 100 : 90) : 85,
+                'Cleanliness': match.cleanliness_level ? 
+                    (100 - Math.abs((match.cleanliness_level || 3) - 3) * 10) : 85,
+                'Social': match.social_level ? 
+                    (100 - Math.abs((match.social_level || 3) - 3) * 5) : 85,
+                'Lifestyle': (match.smoking === 'no' && match.pets === 'no') ? 95 : 85,
+                'Location': match.preferred_location ? 90 : 80
+            };
+
+            card.innerHTML = `
+                <div class="match-header">
+                    <div class="match-avatar">${initials}</div>
+                    <div class="match-score">${score}</div>
+                    <div class="match-info">
+                        <div class="match-name">${match.name} ✓</div>
+                        <div class="match-details">
+                            $${match.budget_min || 600}-$${match.budget_max || 900}/mo • ${match.occupation || 'student'}
+                        </div>
+                    </div>
+                    <div class="match-actions">
+                        <button class="btn btn-outline" onclick="passMatch(${match.match_id || match.matched_user_id || match.id})">Pass</button>
+                        <button class="btn btn-green" onclick="connectMatch(${match.matched_user_id || match.id})">Connect</button>
+                    </div>
+                </div>
+
+                <div class="compatibility-breakdown">
+                    ${Object.entries(breakdown).map(([label, percent]) => `
+                        <div class="compatibility-item">
+                            <span class="compatibility-label">${label}</span>
+                            <div class="compatibility-bar">
+                                <div class="compatibility-fill" style="width: ${percent}%;"></div>
+                            </div>
+                            <span class="compatibility-percent">${percent}%</span>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="ai-insight">
+                    <div style="display: flex; align-items: start; gap: 0.5rem;">
+                        <span class="ai-insight-icon">AI</span>
+                        <div>
+                            <div style="font-weight: 600; margin-bottom: 0.25rem; color: var(--accent-purple);">AI Insight</div>
+                            <div style="font-size: 14px; color: var(--text-secondary);">
+                                Excellent match! Both prefer quiet, clean environments and have compatible academic schedules.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 1.5rem;">
+                    <h3 style="font-size: 16px; margin-bottom: 0.75rem;">About ${match.name.split(' ')[0]}</h3>
+                    <p style="font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 1rem;">
+                        ${match.bio || match.ai_generated_bio || 'No bio available.'}
+                    </p>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+                        <span style="font-size: 14px; color: var(--text-secondary);">early bird • before 7am</span>
+                        <span style="font-size: 14px; color: var(--text-secondary);">very clean • Cleans weekly</span>
+                        <span style="font-size: 14px; color: var(--text-secondary);">introvert • Guests: rarely</span>
+                    </div>
+            </div>
+
+                <div style="margin-top: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+                        <span style="color: var(--accent-green);">✓</span>
+                        <h3 style="font-size: 16px;">Matched Criteria</h3>
+            </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                        <span class="badge badge-green">Sleep Schedule</span>
+                        <span class="badge badge-green">Cleanliness</span>
+                        <span class="badge badge-green">Study Environment</span>
+                        <span class="badge badge-green">Budget</span>
+                        <span class="badge badge-green">No Smoking</span>
+        </div>
+    </div>
+
+                <div style="margin-top: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+                        <span style="color: var(--accent-orange);">Note:</span>
+                        <h3 style="font-size: 16px;">Things to Discuss</h3>
+                    </div>
+                    <p style="font-size: 14px; color: var(--accent-orange);">
+                        Temperature preference differs slightly
+                    </p>
+                </div>
+            `;
+
+            return card;
+        }
+
+        async function passMatch(matchId) {
+            try {
+                const response = await fetch(`/api/matches/${matchId}/pass`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.match) {
+                        // Replace the passed match with the new one
+                        const container = document.getElementById('matches-container');
+                        const passedCard = container.querySelector(`[data-match-id="${matchId}"]`);
+                        if (passedCard && data.match) {
+                            const newCard = createMatchCard(data.match);
+                            newCard.setAttribute('data-match-id', data.match.match_id || data.match.matched_user_id);
+                            passedCard.replaceWith(newCard);
+                            showAlert('New match loaded!', 'success');
+                        } else {
+                            // If no replacement, just remove it
+                            if (passedCard) {
+                                passedCard.remove();
+                            }
+                            loadMatches(); // Reload to get updated count
+                        }
+                    } else {
+                        // No more matches available
+                        const container = document.getElementById('matches-container');
+                        const passedCard = container.querySelector(`[data-match-id="${matchId}"]`);
+                        if (passedCard) {
+                            passedCard.remove();
+                        }
+                        showAlert('No more matches available', 'info');
+                        loadMatches(); // Reload to get updated count
+                    }
+                } else {
+                    showAlert('Failed to pass match', 'error');
+                }
+            } catch (error) {
+                console.error('Error passing match:', error);
+                showAlert('Error passing match', 'error');
+            }
+        }
+
+        async function connectMatch(matchId) {
+            try {
+                // Create a chat group with this match
+                const response = await fetch(`/api/matches/${matchId}/connect`, { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    showAlert('Connected! Check your Groups to start chatting.', 'success');
+                    // Redirect to groups page after a short delay
+                    setTimeout(() => {
+                        window.location.href = '/groups.html';
+                    }, 1500);
+                } else {
+                    const error = await response.json();
+                    showAlert(error.error || 'Failed to connect', 'error');
+                }
+            } catch (error) {
+                console.error('Error connecting:', error);
+                showAlert('Failed to connect', 'error');
+            }
+        }
+
+        async function generateFakeMatches() {
+            const btn = document.getElementById('generate-matches-btn');
+            btn.disabled = true;
+            btn.textContent = 'Generating...';
+            
+            try {
+                const response = await fetch('/api/matches/generate');
+                if (response.ok) {
+                    showAlert('Matches generated!', 'success');
+                    loadMatches();
+                } else {
+                    showAlert('Failed to generate matches', 'error');
+                }
+            } catch (error) {
+                console.error('Error generating matches:', error);
+                showAlert('Error generating matches', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Generate Matches';
+            }
+        }
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            container.innerHTML = `<div class="alert alert-${type} show">${message}</div>`;
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 5000);
+        }
+
+        // Load matches on page load
+        async function initMatches() {
+            const isAuth = await checkAuth();
+            if (!isAuth) return;
+            loadMatches();
+        }
+        
+        initMatches();
+    </script>
+</body>
+</html>

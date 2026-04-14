@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saved - SmartRoomie</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/utils.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Navigation Bar -->
+            <nav class="navbar">
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <div class="navbar-brand" onclick="window.location.href='/dashboard.html'">SmartRoomie</div>
+                    <div style="display: flex; gap: 1.5rem; align-items: center;">
+                        <a href="/dashboard.html" class="nav-link">Home</a>
+                        <a href="/apartments.html" class="nav-link">Apartments</a>
+                        <a href="/matches.html" class="nav-link">Matches</a>
+                        <a href="/groups.html" class="nav-link">Chat</a>
+                        <a href="/saved.html" class="nav-link">Saved</a>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <button class="theme-toggle" title="Toggle Dark Mode" onclick="toggleDarkMode()">Dark</button>
+                        <div style="position: relative;">
+                            <div class="sidebar-avatar" id="user-avatar" title="Profile" onclick="toggleUserMenu()" style="cursor: pointer;">N</div>
+                            <div class="dropdown-menu" id="user-menu">
+                                <div class="dropdown-item" style="pointer-events: none;">
+                                    <div class="sidebar-avatar" id="menu-avatar" style="width: 32px; height: 32px; font-size: 12px; margin: 0;">N</div>
+                                    <span id="navbar-user-name" style="font-weight: 500; color: var(--text-primary);"></span>
+                                </div>
+                                <div class="dropdown-divider"></div>
+                                <button class="dropdown-item" onclick="toggleDarkMode()">
+                                    <span>Toggle Dark Mode</span>
+                                </button>
+                                <div class="dropdown-divider"></div>
+                                <button class="dropdown-item" onclick="logout()" style="color: var(--accent-red);">
+                                    <span>Logout</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Header -->
+            <div style="margin-bottom: 2rem;">
+                <h1>Saved Listings</h1>
+                <p class="subtitle" id="saved-count">Your saved apartments and matches</p>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('apartments')">Apartments</button>
+                <button class="tab" onclick="showTab('matches')">Matches</button>
+            </div>
+
+            <!-- Saved Apartments -->
+            <div id="saved-apartments" class="tab-content">
+                <div class="listing-grid" id="saved-apartments-grid">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+                <div id="no-saved-apartments" class="text-center hidden" style="padding: 3rem;">
+                    <div style="font-size: 48px; margin-bottom: 1rem;">Apartments</div>
+                    <h2 style="color: var(--text-secondary);">No saved apartments</h2>
+                    <p style="color: var(--text-light); margin-top: 0.5rem;">Browse apartments and save your favorites</p>
+                    <button class="btn btn-primary mt-3" onclick="window.location.href='/apartments.html'">Browse Apartments</button>
+                </div>
+            </div>
+
+            <!-- Saved Matches -->
+            <div id="saved-matches" class="tab-content hidden">
+                <div id="saved-matches-container">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+                <div id="no-saved-matches" class="text-center hidden" style="padding: 3rem;">
+                    <div style="font-size: 48px; margin-bottom: 1rem;">Matches</div>
+                    <h2 style="color: var(--text-secondary);">No saved matches</h2>
+                    <p style="color: var(--text-light); margin-top: 0.5rem;">Save matches you're interested in</p>
+                    <button class="btn btn-primary mt-3" onclick="window.location.href='/matches.html'">View Matches</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Authentication check
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/user');
+                if (!response.ok) {
+                    window.location.href = '/';
+                    return false;
+                }
+                return true;
+            } catch (error) {
+                window.location.href = '/';
+                return false;
+            }
+        }
+        
+        // Toggle user menu dropdown
+        function toggleUserMenu() {
+            const menu = document.getElementById('user-menu');
+            if (menu) {
+                menu.classList.toggle('show');
+            }
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('user-menu');
+            const avatar = document.getElementById('user-avatar');
+            if (menu && avatar && !avatar.contains(event.target) && !menu.contains(event.target)) {
+                menu.classList.remove('show');
+            }
+        });
+        
+        // Load user info and update avatar
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/api/user');
+                if (response.ok) {
+                    const data = await response.json();
+                    const userName = data.user.name || 'User';
+                    
+                    // Update avatar with first letter of user's name
+                    const firstLetter = userName.charAt(0).toUpperCase();
+                    const userAvatar = document.getElementById('user-avatar');
+                    const menuAvatar = document.getElementById('menu-avatar');
+                    if (userAvatar) userAvatar.textContent = firstLetter;
+                    if (menuAvatar) menuAvatar.textContent = firstLetter;
+                    
+                    // Update navbar user name
+                    const navbarUserName = document.getElementById('navbar-user-name');
+                    if (navbarUserName) navbarUserName.textContent = userName;
+                }
+            } catch (error) {
+                console.error('Error loading user:', error);
+            }
+        }
+        
+        loadUserInfo();
+
+        // Logout function
+        async function logout() {
+            try {
+                const response = await fetch('/api/logout', { method: 'POST' });
+                if (response.ok) {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+        
+        // Check auth on load
+        checkAuth();
+        
+        function showTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Show/hide content
+            document.getElementById('saved-apartments').classList.toggle('hidden', tabName !== 'apartments');
+            document.getElementById('saved-matches').classList.toggle('hidden', tabName !== 'matches');
+
+            // Load content
+            if (tabName === 'apartments') {
+                loadSavedApartments();
+            } else {
+                loadSavedMatches();
+            }
+        }
+
+        async function loadSavedApartments() {
+            try {
+                const response = await fetch('/api/saved/apartments');
+                if (response.ok) {
+                    const data = await response.json();
+                    const apartments = data.apartments || [];
+                    
+                    if (apartments.length === 0) {
+                        document.getElementById('no-saved-apartments').classList.remove('hidden');
+                        document.getElementById('saved-apartments-grid').innerHTML = '';
+                    } else {
+                        document.getElementById('no-saved-apartments').classList.add('hidden');
+                        displaySavedApartments(apartments);
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading saved apartments:', error);
+            }
+        }
+
+        function displaySavedApartments(apartments) {
+            const grid = document.getElementById('saved-apartments-grid');
+            grid.innerHTML = apartments.map(apt => `
+                <div class="listing-card">
+                    <div style="position: relative;">
+                        <img 
+                            src="${apt.image_url || ''}" 
+                            alt="${apt.title}"
+                            class="listing-image"
+                            style="width: 100%; height: 200px; object-fit: cover; display: block; background: #E5E7EB;"
+                            onerror="this.onerror=null; this.src='https://via.placeholder.com/800x600/E5E7EB/9CA3AF?text=No+Image';"
+                            loading="lazy"
+                        >
+                        <div class="listing-price">$${apt.price}/mo</div>
+                        <button class="btn" style="position: absolute; top: 10px; left: 10px; background: rgba(255,255,255,0.9); padding: 8px;" onclick="unsaveApartment(${apt.id})">
+                            Remove
+                        </button>
+                    </div>
+                    <div class="listing-content">
+                        <div class="listing-title">${apt.title}</div>
+                        <div class="listing-meta">
+                            <span>${apt.address}, ${apt.city}</span>
+                        </div>
+                        <div class="listing-meta">
+                            <span>${apt.bedrooms} BR</span>
+                            <span>${apt.bathrooms} BA</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadSavedMatches() {
+            try {
+                const response = await fetch('/api/saved/matches');
+                if (response.ok) {
+                    const data = await response.json();
+                    const matches = data.matches || [];
+                    
+                    if (matches.length === 0) {
+                        document.getElementById('no-saved-matches').classList.remove('hidden');
+                        document.getElementById('saved-matches-container').innerHTML = '';
+                    } else {
+                        document.getElementById('no-saved-matches').classList.add('hidden');
+                        displaySavedMatches(matches);
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading saved matches:', error);
+            }
+        }
+
+        function displaySavedMatches(matches) {
+            const container = document.getElementById('saved-matches-container');
+            container.innerHTML = matches.map(match => {
+                const initials = match.name.split(' ').map(n => n[0]).join('').toUpperCase();
+                return `
+                    <div class="match-card">
+                        <div class="match-header">
+                            <div class="match-avatar">${initials}</div>
+                            <div class="match-score">${Math.round(match.compatibility_score)}</div>
+                            <div class="match-info">
+                                <div class="match-name">${match.name}</div>
+                                <div class="match-details">${match.occupation || 'Student'}</div>
+                            </div>
+                            <button class="btn btn-outline" onclick="unsaveMatch(${match.matched_user_id})">Remove</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function unsaveApartment(apartmentId) {
+            try {
+                const response = await fetch(`/api/saved/apartments/${apartmentId}`, { method: 'DELETE' });
+                if (response.ok) {
+                    loadSavedApartments();
+                }
+            } catch (error) {
+                console.error('Error unsaving apartment:', error);
+            }
+        }
+
+        async function unsaveMatch(matchId) {
+            try {
+                const response = await fetch(`/api/saved/matches/${matchId}`, { method: 'DELETE' });
+                if (response.ok) {
+                    loadSavedMatches();
+                }
+            } catch (error) {
+                console.error('Error unsaving match:', error);
+            }
+        }
+
+        // Load on page load
+        loadSavedApartments();
+    </script>
+</body>
+</html>

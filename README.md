@@ -5,7 +5,7 @@
 SmartRoomie is a locally hosted web-based roommate matching system designed to help individuals find compatible roommates based on lifestyle preferences, habits, and personal constraints. The system uses a compatibility scoring algorithm and integrates with the OpenAI ChatGPT API to generate personalized bios and icebreaker messages.
 
 **Course:** COMP 2154 - System Development Project  
-**Developer:** Roshan Patel  
+**Developer:** Yash Zinzuvadiya
 **Date:** January 2026
 
 ## 🎯 Features
